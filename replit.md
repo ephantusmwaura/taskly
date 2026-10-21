@@ -1,10 +1,13 @@
-# [Project name]
+# DevFlow
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A personal developer task tracker for organizing projects, tracking task status and priority, and reviewing work from a responsive dashboard.
 
 ## Run & Operate
 
 - `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/devflow run typecheck` — typecheck the DevFlow frontend
+- `pnpm --filter @workspace/devflow run test` — run task-logic unit tests
+- `PORT=20922 BASE_PATH=/ pnpm --filter @workspace/devflow run build` — build DevFlow for production
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
@@ -22,23 +25,32 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/devflow/src/App.tsx` — dashboard, task/project UI, and workspace interactions
+- `artifacts/devflow/src/lib/tasks.js` — task creation, status changes, filtering, sample data, and computed dashboard metrics
+- `artifacts/devflow/src/components/dashboard/MetricCard.tsx` and `artifacts/devflow/src/components/tasks/TaskRow.tsx` — reusable dashboard and task-list components
+- `artifacts/devflow/src/lib/storage.ts` — localStorage persistence for workspace data and theme
+- `artifacts/devflow/src/index.css` — light/dark theme tokens and responsive styling
+- `artifacts/devflow/src/lib/tasks.test.mjs` — task logic tests
+- `artifacts/devflow/.replit-artifact/artifact.toml` — managed web workflow and preview routing
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Workspace state is stored in browser localStorage; no account, server API, external service, or database is required for this personal tracker.
+- Dashboard numbers are derived from task and project records rather than stored separately.
+- Task rules and persistence are kept in small modules separate from the React dashboard.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+DevFlow supports project-grouped task creation, editing, completion, deletion, priority/status management, search, filtering, sorting, theme selection, and sample-data reset/removal. The daily completed-task history view is intentionally deferred to a later stage.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Minimal Apple-inspired design, responsive on iPhone and desktop, with both dark and light themes.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- The Vite config requires both `PORT` and `BASE_PATH` for direct build commands; the managed workflow supplies them automatically.
+- localStorage data is specific to the current browser and device.
 
 ## Pointers
 
