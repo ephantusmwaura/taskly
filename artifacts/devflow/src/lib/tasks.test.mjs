@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { changeTaskStatus, createTask, filterTasks } from './tasks.js';
+import { changeTaskStatus, createTask, filterTasks, getDashboardStats, isTaskOverdue } from './tasks.js';
 
 test('creates a normalized task with useful defaults', () => {
   const task = createTask(
@@ -40,6 +40,28 @@ test('changes task status and records or clears completion time', () => {
   assert.equal(reopened.status, 'Review');
   assert.equal(reopened.completedAt, undefined);
   assert.throws(() => changeTaskStatus(task, 'Unknown'));
+
+  const editedDone = changeTaskStatus(done, 'Done', '2026-10-22T09:00:00.000Z');
+  assert.equal(editedDone.completedAt, done.completedAt);
+});
+
+test('validates calendar dates and counts overdue tasks by local calendar day', () => {
+  assert.throws(
+    () => createTask({ title: 'Bad date', projectId: 'project-1', dueDate: '2026-02-30' }),
+    /real due date/,
+  );
+  const task = {
+    id: 'task-due',
+    title: 'Due today',
+    projectId: 'project-1',
+    status: 'Backlog',
+    dueDate: '2026-10-22',
+  };
+  const now = new Date(2026, 9, 22, 18, 30);
+  assert.equal(isTaskOverdue(task, now), false);
+  assert.equal(isTaskOverdue({ ...task, dueDate: '2026-10-21' }, now), true);
+  assert.equal(isTaskOverdue({ ...task, status: 'Done', dueDate: '2026-10-01' }, now), false);
+  assert.equal(getDashboardStats([task], [{ id: 'project-1' }], now).overdue, 0);
 });
 
 test('filters tasks by search, status, priority, and project', () => {

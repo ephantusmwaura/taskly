@@ -77,6 +77,7 @@ export function TaskRow({
         <button
           className="icon-button task-more"
           aria-label={`Delete ${task.title}`}
+          title="Delete task"
           onClick={onDelete}
           data-testid={`button-delete-${task.id}`}
         >

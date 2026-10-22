@@ -2,26 +2,60 @@ export const STATUSES = ['Backlog', 'In Progress', 'Review', 'Done'];
 export const PRIORITIES = ['Low', 'Medium', 'High', 'Critical'];
 export const PROJECT_COLORS = ['#3b9a88', '#dd8d63', '#7889c4', '#bd7494', '#9a9b59', '#5992a5'];
 
+function isValidDateOnly(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+export function localDateKey(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function isTaskOverdue(task, now = new Date()) {
+  return task.status !== 'Done' && isValidDateOnly(task.dueDate) && task.dueDate < localDateKey(now);
+}
+
 export function createTask(values, now = new Date().toISOString()) {
-  if (!values.title?.trim()) throw new Error('Give this task a title before saving.');
+  const title = values.title?.trim() || '';
+  const description = values.description?.trim() || '';
+  if (!title) throw new Error('Give this task a title before saving.');
+  if (title.length > 120) throw new Error('Keep task titles to 120 characters or fewer.');
+  if (description.length > 500) throw new Error('Keep task descriptions to 500 characters or fewer.');
   if (!values.projectId) throw new Error('Choose a project for this task.');
+  const priority = values.priority || 'Medium';
+  const status = values.status || 'Backlog';
+  if (!PRIORITIES.includes(priority)) throw new Error('Choose a valid task priority.');
+  if (!STATUSES.includes(status)) throw new Error('Choose a valid task status.');
+  const dueDate = values.dueDate?.trim() || '';
+  if (dueDate && !isValidDateOnly(dueDate)) throw new Error('Choose a real due date.');
   return {
     id: values.id || crypto.randomUUID(),
-    title: values.title.trim(),
-    description: values.description?.trim() || '',
+    title,
+    description,
     projectId: values.projectId,
-    priority: PRIORITIES.includes(values.priority) ? values.priority : 'Medium',
-    status: STATUSES.includes(values.status) ? values.status : 'Backlog',
-    ...(values.dueDate ? { dueDate: values.dueDate } : {}),
+    priority,
+    status,
+    ...(dueDate ? { dueDate } : {}),
     createdAt: values.createdAt || now,
     updatedAt: now,
-    ...(values.status === 'Done' ? { completedAt: values.completedAt || now } : {}),
+    ...(status === 'Done' ? { completedAt: values.status === 'Done' ? values.completedAt || now : now } : {}),
   };
 }
 
 export function changeTaskStatus(task, status, now = new Date().toISOString()) {
   if (!STATUSES.includes(status)) throw new Error('Choose a valid task status.');
-  return { ...task, status, updatedAt: now, ...(status === 'Done' ? { completedAt: now } : { completedAt: undefined }) };
+  return {
+    ...task,
+    status,
+    updatedAt: now,
+    ...(status === 'Done'
+      ? { completedAt: task.status === 'Done' ? task.completedAt || now : now }
+      : { completedAt: undefined }),
+  };
 }
 
 export function filterTasks(tasks, filters = {}) {
@@ -42,13 +76,11 @@ export function filterTasks(tasks, filters = {}) {
 }
 
 export function getDashboardStats(tasks, projects, now = new Date()) {
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
   return {
     all: tasks.length,
     done: tasks.filter((task) => task.status === 'Done').length,
     activeProjects: projects.filter((project) => tasks.some((task) => task.projectId === project.id && task.status !== 'Done')).length,
-    overdue: tasks.filter((task) => task.status !== 'Done' && task.dueDate && new Date(`${task.dueDate}T00:00:00`) < today).length,
+    overdue: tasks.filter((task) => isTaskOverdue(task, now)).length,
   };
 }
 
